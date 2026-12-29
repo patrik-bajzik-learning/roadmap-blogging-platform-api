@@ -1,110 +1,294 @@
-# Blogging platform API
+# Blogging Platform API
 
-This is a simple blogging platform API built with Spring Boot.
-It allows you to create, update, delete, and retrieve individual or all posts
-stored in a PostgreSQL database. The project includes wildcard filtering, 
-model validation, and structured error handling.
+A RESTful blogging platform API developed with Java,
+Spring Boot, and PostgreSQL as part of the Roadmap.sh
+backend learning path.
 
-The full assignment description is available on the 
-[Roadmap.sh website](https://roadmap.sh/projects/blogging-platform-api).
+The project demonstrates layered backend architecture,
+relational database persistence, request validation,
+structured error handling, and integration testing.
+
+**Original assignment:**
+[Blogging Platform API](https://roadmap.sh/projects/blogging-platform-api)
+
+## Features
+
+- Create, retrieve, update, and delete blog posts.
+- Organize posts using categories and tags.
+- Search posts by title, content, or category.
+- Perform case-insensitive partial text matching.
+- Validate incoming post data.
+- Automatically maintain creation and modification timestamps.
+- Return structured JSON error responses.
+- Run the application and database using Docker Compose.
+
+## Technology Stack
+
+| Technology | Purpose |
+| --- | --- |
+| Java 21 | Application development |
+| Spring Boot 3.5.3 | Backend framework |
+| Spring MVC | REST API |
+| Spring Data JPA | Database access |
+| Hibernate | Object-relational mapping |
+| PostgreSQL | Relational database |
+| Jakarta Bean Validation | Request validation |
+| Lombok | Reduction of boilerplate code |
+| Gradle 8.14.2 | Build and dependency management |
+| JUnit and MockMvc | Integration testing |
+| H2 | In-memory test database |
+| Docker and Docker Compose | Containerized environment |
+
+## Architecture
+
+```text
+HTTP request
+     |
+     v
+PostController
+     |
+     v
+PostService --------> PostMapper
+     |                     |
+     |                     +-- DTO validation
+     v
+PostRepository
+     |
+     v
+PostgreSQL
+```
+
+A global exception handler provides structured API error
+responses across controller operations.
+
+## Project Structure
+
+The main application package is located under:
+
+`src/main/java/io/github/patri22k/blogging/platform/api/`
+
+```text
+controller/     REST endpoints
+dto/            Request data transfer objects
+exception/      Structured errors and exception handling
+mapper/         DTO mapping and validation
+model/          JPA entities
+repository/     Database access
+service/        Application logic
+```
+
+The repository also includes integration tests,
+Gradle Wrapper files, and Docker configuration.
+
+## Data Model
+
+Each blog post contains the following fields:
+
+| Field | Description |
+| --- | --- |
+| `id` | Database-generated identifier |
+| `title` | Post title |
+| `content` | Post content |
+| `category` | Post category |
+| `tags` | List of associated tags |
+| `createdAt` | Creation timestamp |
+| `updatedAt` | Last modification timestamp |
+
+Post creation and update requests require non-blank
+title, content, and category fields, as well as a
+non-empty list of non-blank tags.
 
 ## Prerequisites
-- developed on Windows 11
-- Docker Desktop installed
-- Required Docker Images:
-    - `postgresql`
 
-## Build and Run
-The application is fully dockerized using a `Dockerfile` and `docker-compose.yml`, 
-which means you don’t need to install Java or PostgreSQL manually — Docker 
-handles everything for you.
+For containerized execution:
 
-To run the application locally:
+- Docker
+- Docker Compose
 
-**1. Clone the repository:**
-```bash
-git clone https://github.com/Patri22k/blogging-platform-api
-cd blogging-platform-api
-```
+For local development and testing:
 
-**2. Create a .env file in the root of the project (if not already present),
-and add the following environment variables:**
+- Java Development Kit (JDK) 21
+
+The Gradle Wrapper is included in the repository.
+
+## Running with Docker Compose
+
+Create a `.env` file in the repository root:
+
 ```dotenv
-POSTGRES_DB=yourDatabaseName
-POSTGRES_USER=yourUsername
-POSTGRES_PASSWORD=yourSecretPassword
+POSTGRES_DB=blogging
+POSTGRES_USER=blogging
+POSTGRES_PASSWORD=replace_with_a_secure_password
 ```
 
-**3. Build and start the application:**
+Build and start the application and database:
+
 ```bash
 docker compose up -d --build
 ```
-This command:
-- Builds the Spring Boot app using the Dockerfile
-- Pulls the PostgreSQL image
-- Creates and starts both containers
-- Sets up the necessary environment
 
-**4. Verify it's running:**
-- API is available at: `http://localhost:8080`
-- PostgreSQL is running inside a container on the default port `5432`
+The API is available at:
 
-**5. Stop and remove containers (including volumes):**
+`http://localhost:8080`
+
+PostgreSQL is exposed on port 5432 by the original
+Docker Compose configuration.
+
+Stop the application:
+
 ```bash
-docker compose down -v
+docker compose down
 ```
-**Note:** No additional configuration is needed. Just make sure:
-- Docker Desktop is running
-- Port `8080` and `5432` are available
-- `.env` is correctly configured before building
+
+The historical Compose configuration does not define
+an explicit persistent database volume. Do not rely
+on it for long-term data storage.
+
+## Local Development
+
+With a running PostgreSQL instance, configure the
+following environment variables:
+
+```bash
+export SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/blogging
+export SPRING_DATASOURCE_USER=blogging
+```
+
+Set `SPRING_DATASOURCE_PASSWORD` to the corresponding
+database password.
+
+Start the application:
+
+```bash
+bash ./gradlew bootRun
+```
+
+Build the executable application:
+
+```bash
+bash ./gradlew bootJar
+```
+
+The generated JAR is located in `build/libs/`.
 
 ## API Endpoints
-| Method | Endpoint            | Description                  |
-| ------ | ------------------- | ---------------------------- |
-| POST   | `/posts`            | Create a new post            |
-| PUT    | `/posts/:id`        | Update a post by ID          |
-| DELETE | `/posts/:id`        | Delete a post by ID          |
-| GET    | `/posts/:id`        | Retrieve a single post by ID |
-| GET    | `/posts`            | Retrieve all posts           |
-| GET    | `/posts?term=value` | Search posts by term         |
 
-## Tests
-The project includes simple integration tests that cover core
-operations such as creating, updating, deleting, and retrieving
-posts. The tests primarily validate HTTP response status codes,
-in line with the requirements of the Roadmap.sh assignment.
+| Method | Endpoint | Success status |
+| --- | --- | --- |
+| POST | `/posts` | 201 Created |
+| GET | `/posts` | 200 OK |
+| GET | `/posts/{id}` | 200 OK |
+| PUT | `/posts/{id}` | 200 OK |
+| DELETE | `/posts/{id}` | 204 No Content |
+| GET | `/posts?term=value` | 200 OK |
 
-### Test Naming Convention
+Requests for nonexistent posts return `404 Not Found`.
 
-Tests follow the `what_when_then` format (also known as the
-**BDD style** — Behavior Driven Development). This convention
-improves readability and clearly communicates the intent of
-each test.
+Invalid requests generally return `400 Bad Request`.
 
-Example:
-```java
-@Test
-void getRequest_whenPostIdExists_shouldReturnPost();
-```
-Structure:
-- **what:** the action being tested (e.g., `getRequest`)
-- **when:** the condition or context (e.g., `whenPostIdExists`)
-- **then:** the expected outcome (e.g., `shouldReturnPost`)
+## Example Requests
 
-This structure helps make test methods self-documenting.
+### Create a post
 
-
-### Run Tests
-
-To run the tests, use the following command:
-```
-./gradlew test
+```bash
+curl -X POST http://localhost:8080/posts \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Learning Spring Boot",
+    "content": "Building a REST API with Java.",
+    "category": "Technology",
+    "tags": ["Java", "Spring Boot"]
+  }'
 ```
 
-### View Test Report
+### Retrieve posts
 
-After running the tests, you can view the test report in:
-`build/reports/tests/test/index.html`.
+```bash
+curl http://localhost:8080/posts
+curl http://localhost:8080/posts/1
+```
 
-**Note:** The tests use `MockMvc` to simulate HTTP requests,
-and require no active database connection.
+### Search posts
+
+```bash
+curl "http://localhost:8080/posts?term=java"
+```
+
+Search uses case-insensitive partial matching across
+the title, content, and category fields.
+
+### Delete a post
+
+```bash
+curl -X DELETE http://localhost:8080/posts/1
+```
+
+## Integration Tests
+
+The original test suite uses Spring Boot, JUnit,
+MockMvc, and an in-memory H2 database.
+
+A separate PostgreSQL instance is not required
+to execute the tests.
+
+Run the tests:
+
+```bash
+bash ./gradlew test
+```
+
+The test report is generated at:
+
+`build/reports/tests/test/index.html`
+
+### Test Coverage
+
+| Test class | Test methods |
+| --- | ---: |
+| PostControllerIntegrationTest | 2 |
+| GetControllerIntegrationTest | 2 |
+| UpdateControllerIntegrationTest | 2 |
+| DeleteControllerIntegrationTest | 2 |
+| Total | 8 |
+
+Tests follow a behavior-driven naming convention:
+
+`action_whenCondition_shouldReturnExpectedResult`
+
+The suite primarily covers HTTP status codes,
+request validation, and selected response fields.
+
+## Known Limitations
+
+- Authentication and authorization are not implemented.
+- Post listing and search results are not paginated.
+- General exceptions are mapped to HTTP 400 responses.
+- Internal exception messages may be exposed to clients.
+- PostgreSQL uses an unpinned Docker image tag.
+- Docker Compose does not define a database healthcheck
+  or an explicit persistent database volume.
+- Integration tests do not cover every API behavior.
+- H2 tests do not guarantee PostgreSQL compatibility.
+- The successful deletion test does not assert the
+  resulting HTTP response status.
+
+The application is intended for educational use rather
+than public production deployment.
+
+## Project Status
+
+This project was developed as a backend learning exercise
+in 2025.
+
+The original implementation, configuration, integration
+tests, and Git history have been recovered from the
+historical backend monorepo.
+
+The project is archived and is no longer actively maintained.
+
+## Author
+
+Patrik Bajzík
+
+- [GitHub](https://github.com/patrik-bajzik)
+- [Website](https://www.patrikbajzik.sk/)
